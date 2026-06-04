@@ -5,8 +5,9 @@ import 'product_card.dart';
 
 class ProductGridView extends StatelessWidget {
   final List<ProductModel> products;
+  final String? searchQuery;
 
-  const ProductGridView({super.key, required this.products});
+  const ProductGridView({super.key, required this.products, this.searchQuery});
 
   @override
   Widget build(BuildContext context) {
@@ -25,6 +26,7 @@ class ProductGridView extends StatelessWidget {
         final product = products[index];
         return ProductListCard(
           product: product,
+          searchQuery: searchQuery,
           onTap: () => context.pushNamed(
             'product_detail',
             pathParameters: {'id': product.id},

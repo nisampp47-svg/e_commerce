@@ -18,26 +18,27 @@ class SupabaseImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (imageName.trim().isEmpty) {
+      return Container(
+        width: width,
+        height: height,
+        color: Colors.grey[200],
+        child: const Icon(Icons.image_not_supported, color: Colors.grey),
+      );
+    }
 
-    final imageUrl = Supabase.instance.client.storage
-        .from('images')
-        .getPublicUrl(imageName);
+    final String imageUrl = (imageName.startsWith('http://') || imageName.startsWith('https://'))
+        ? imageName
+        : Supabase.instance.client.storage.from('images').getPublicUrl(imageName);
 
     return CachedNetworkImage(
       imageUrl: imageUrl,
       width: width,
       height: height,
       fit: fit,
-
-      // Fix: Use memCacheWidth/Height to avoid "Can't acquire next buffer" errors.
-      // This limits the decoded image size in the graphics buffer.
       memCacheWidth: (width != null && width! > 0 && width != double.infinity)
           ? (width! * MediaQuery.of(context).devicePixelRatio).round()
-          : 500, // Default max width for decoded images
-      memCacheHeight: (height != null && height! > 0 && height != double.infinity)
-          ? (height! * MediaQuery.of(context).devicePixelRatio).round()
-          : null,
-      
+          : 500,
       fadeInDuration: const Duration(milliseconds: 300),
       placeholder: (context, url) => Container(
         color: Colors.grey[100],

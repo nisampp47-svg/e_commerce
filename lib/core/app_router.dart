@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../providers/auth_provider.dart';
+import '../providers/catelog_provider.dart';
 import '../screen/auth/auth_toggle_page.dart';
 import '../screen/main_navigation_screen.dart';
 import '../screen/home_screen.dart';
@@ -10,7 +12,6 @@ import '../screen/cart_screen.dart';
 import '../screen/profile_screen.dart';
 import '../screen/product_screen.dart';
 import '../model/product_model.dart';
-import '../data/repositories/product_data.dart';
 
 class AppRouter {
   static final _rootNavigatorKey = GlobalKey<NavigatorState>();
@@ -85,9 +86,22 @@ class AppRouter {
           parentNavigatorKey: _rootNavigatorKey,
           builder: (context, state) {
             final id = state.pathParameters['id'];
+            final catalogProducts = context.read<CatalogProvider>().allProducts;
             final product = state.extra as ProductModel? ??
-                products.firstWhere((p) => p.id == id,
-                    orElse: () => products.first);
+                catalogProducts.firstWhere(
+                  (p) => p.id == id,
+                  orElse: () => catalogProducts.isNotEmpty
+                      ? catalogProducts.first
+                      : const ProductModel(
+                          id: '',
+                          name: 'Product Not Found',
+                          price: 0,
+                          image: '',
+                          categoryId: '',
+                          isRecommended: false,
+                          rating: 0,
+                        ),
+                );
             return ProductHeroScreen(product: product);
           },
         ),

@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../model/product_model.dart';
-import '../data/repositories/product_data.dart';
 
 enum SearchState { idle, loading, success, empty, error }
 
@@ -22,7 +21,7 @@ class SearchProvider extends ChangeNotifier {
   bool get isLoading => _state == SearchState.loading;
 
   // ─── Public: called from TextField.onChanged ──────────────────────────────
-  void onSearchChanged(String value) {
+  void onSearchChanged(String value, [List<ProductModel> searchableProducts = const []]) {
     if (_query == value) return; // Skip if no real change
 
     final oldTrimmed = _query.trim();
@@ -39,16 +38,16 @@ class SearchProvider extends ChangeNotifier {
 
     // Only trigger loading state and timer if the actual search term changed
     if (oldTrimmed != newTrimmed) {
+      _results = []; // Clear results immediately to avoid showing "old" results
       _updateState(SearchState.loading);
-      _debounceTimer = Timer(const Duration(milliseconds: 400), _runSearch);
+      _debounceTimer = Timer(const Duration(milliseconds: 400), () => _runSearch(searchableProducts));
     } else {
-      // If only spaces changed, just notify listeners (for UI like the 'X' button)
       notifyListeners();
     }
   }
 
-  // ─── Internal: local filter (no async needed for in-memory data) ──────────
-  void _runSearch() {
+  // ─── Internal: filter matching products ────────────────────────────────────
+  void _runSearch(List<ProductModel> products) {
     try {
       final q = _query.trim().toLowerCase();
 
@@ -60,7 +59,9 @@ class SearchProvider extends ChangeNotifier {
 
       final matched = products.where((p) {
         return p.name.toLowerCase().contains(q) ||
-            p.categoryId.toLowerCase().contains(q);
+            p.categoryId.toLowerCase().contains(q) ||
+            (p.brandName != null && p.brandName!.toLowerCase().contains(q)) ||
+            (p.description != null && p.description!.toLowerCase().contains(q));
       }).toList();
 
       _results = matched;

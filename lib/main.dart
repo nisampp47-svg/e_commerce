@@ -3,6 +3,7 @@ import 'package:e_commerce/core/apptheme.dart';
 import 'package:e_commerce/core/service_locator.dart';
 import 'package:e_commerce/providers/auth_provider.dart';
 import 'package:e_commerce/providers/cart_provider.dart';
+import 'package:e_commerce/providers/catelog_provider.dart';
 import 'package:e_commerce/providers/navigation_viewmodel.dart';
 import 'package:e_commerce/providers/search_provider.dart';
 import 'package:flutter/material.dart';
@@ -57,6 +58,7 @@ Future<void> main() async {
       MultiProvider(
         providers: [
           ChangeNotifierProvider.value(value: authController),
+          ChangeNotifierProvider(create: (_) => CatalogProvider()..loadCatalog()),
           ChangeNotifierProvider(create: (_) => CartProvider()..loadCart()),
           ChangeNotifierProvider(create: (_) => NavigationViewmodel()),
           ChangeNotifierProvider(create: (_) => SearchProvider()),
@@ -68,6 +70,8 @@ Future<void> main() async {
     debugPrint("Critical Initialization Error: $e");
   }
 }
+
+
 
 class MyApp extends StatelessWidget {
   final GoRouter router;

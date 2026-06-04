@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:e_commerce/data/repositories/category_data.dart';
-import 'package:e_commerce/data/repositories/product_data.dart';
-import 'package:e_commerce/model/category_model.dart';
+import 'package:provider/provider.dart';
 import 'package:e_commerce/widget/product_grid_view.dart';
 import 'package:e_commerce/widget/search_bar.dart';
-import 'package:e_commerce/screen/search_result_view.dart';
+import 'package:e_commerce/providers/search_provider.dart';
+import 'package:e_commerce/providers/catelog_provider.dart';
 
 class CatalogScreen extends StatefulWidget {
   const CatalogScreen({super.key});
@@ -15,9 +14,6 @@ class CatalogScreen extends StatefulWidget {
 
 class _CatalogScreenState extends State<CatalogScreen>
     with TickerProviderStateMixin {
-  int selectedIndex = 0;
-  final List<CategoryModel> categories = dummyCategories;
-
   late AnimationController _headerAnimController;
   late Animation<double> _headerFadeAnim;
 
@@ -33,6 +29,13 @@ class _CatalogScreenState extends State<CatalogScreen>
       curve: Curves.easeOut,
     );
     _headerAnimController.forward();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final catalog = context.read<CatalogProvider>();
+      if (catalog.products.isEmpty) {
+        catalog.loadCatalog();
+      }
+    });
   }
 
   @override
@@ -44,6 +47,10 @@ class _CatalogScreenState extends State<CatalogScreen>
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final searchProvider = context.watch<SearchProvider>();
+    final catalogProvider = context.watch<CatalogProvider>();
+    final isSearching = searchProvider.query.isNotEmpty;
+    final results = isSearching ? searchProvider.results : catalogProvider.products;
 
     return Scaffold(
       extendBodyBehindAppBar: true,
@@ -60,24 +67,48 @@ class _CatalogScreenState extends State<CatalogScreen>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _buildHeader(theme),
+                      _buildHeader(theme, searchProvider, catalogProvider),
                       const SizedBox(height: 20),
                       const MySearchBar(
                         key: PageStorageKey('catalog_search'),
                         icon: Icons.qr_code_scanner_rounded,
                       ),
-                      const SearchResultsView(),
                       const SizedBox(height: 24),
                     ],
                   ),
                 ),
               ),
-              SliverPadding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                sliver: SliverToBoxAdapter(
-                  child: ProductGridView(products: products),
+              if (isSearching && results.isEmpty && !searchProvider.isLoading)
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.search_off,
+                          size: 64,
+                          color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          'No results for "${searchProvider.query}"',
+                          style: theme.textTheme.titleMedium,
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              else
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  sliver: SliverToBoxAdapter(
+                    child: ProductGridView(
+                      products: results,
+                      searchQuery: searchProvider.query,
+                    ),
+                  ),
                 ),
-              ),
               const SliverToBoxAdapter(child: SizedBox(height: 32)),
             ],
           ),
@@ -101,7 +132,9 @@ class _CatalogScreenState extends State<CatalogScreen>
     );
   }
 
-  Widget _buildHeader(ThemeData theme) {
+  Widget _buildHeader(ThemeData theme, SearchProvider search, CatalogProvider catalog) {
+    final isSearching = search.query.isNotEmpty;
+    
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       crossAxisAlignment: CrossAxisAlignment.end,
@@ -110,7 +143,7 @@ class _CatalogScreenState extends State<CatalogScreen>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Discover',
+              !isSearching ? 'Discover' : 'Search Results',
               style: theme.textTheme.headlineLarge?.copyWith(
                 fontWeight: FontWeight.w800,
                 letterSpacing: -0.5,
@@ -119,7 +152,11 @@ class _CatalogScreenState extends State<CatalogScreen>
             ),
             const SizedBox(height: 4),
             Text(
-              '${products.length} products available',
+              !isSearching
+                  ? '${catalog.products.length} products available'
+                  : search.isLoading
+                    ? 'Searching for "${search.query}"...'
+                    : 'Found ${search.results.length} matches',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
                 fontWeight: FontWeight.w500,

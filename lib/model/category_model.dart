@@ -13,26 +13,32 @@ class CategoryModel {
 
   factory CategoryModel.fromJson(Map<String, dynamic> json) {
     return CategoryModel(
-      categoryId: json['category_id'] as String,
-      categoryTitle: json['category_title'] as String,
-      // Icon mapping logic based on standard string names from database
-      icon: _getIconFromString(json['icon_name'] as String),
+      categoryId: (json['category_id'] ?? json['id'] ?? '') as String,
+      categoryTitle: (json['category_title'] ?? json['title'] ?? '') as String,
+      icon: _getIconFromString((json['icon_name'] ?? '') as String),
     );
   }
 
   Map<String, dynamic> toJson() => {
     'category_id': categoryId,
     'category_title': categoryTitle,
-    'icon_name': icon.codePoint.toString(), // Simplified serialization
+    'icon_name': icon.codePoint.toString(),
   };
 
   static IconData _getIconFromString(String name) {
-    switch (name) {
-      case 'weekend': return Icons.weekend;
-      case 'chair': return Icons.chair;
-      case 'table_restaurant': return Icons.table_restaurant;
-      case 'bed': return Icons.bed;
-      default: return Icons.grid_view_rounded;
+    switch (name.toLowerCase()) {
+      case 'weekend':
+      case 'sofa':
+        return Icons.weekend;
+      case 'chair':
+        return Icons.chair;
+      case 'table_restaurant':
+      case 'table':
+        return Icons.table_restaurant;
+      case 'bed':
+        return Icons.bed;
+      default:
+        return Icons.grid_view_rounded;
     }
   }
 }
